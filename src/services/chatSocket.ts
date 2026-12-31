@@ -16,22 +16,23 @@ export class ChatWebsocket {
         const state = this.ws?.readyState;
         if (state == WebSocket.CONNECTING || state == WebSocket.OPEN) return
 
-        this.ws = new WebSocket(this.url)
+        const socket = new WebSocket(this.url)
+        this.ws = socket
 
-        this.ws.onopen = () => {
-            this.onopen?.()
+        socket.onopen = () => {
+            if (this.ws === socket) this.onopen?.()
         }
 
-        this.ws.onmessage = (event: MessageEvent) => {
-            this.onmessage?.(event)
+        socket.onmessage = (event: MessageEvent) => {
+            if (this.ws === socket) this.onmessage?.(event)
         }
 
-        this.ws.onclose = () => {
-            this.onclose?.()
+        socket.onclose = () => {
+            if (this.ws === socket) this.onclose?.()
         }
 
-        this.ws.onerror = (err: Event) => {
-            this.onerror?.(err)
+        socket.onerror = (err: Event) => {
+            if (this.ws === socket) this.onerror?.(err)
         }
     }
 

@@ -103,7 +103,7 @@ const handler_Login = async () => {
         feedbackMsg.value = response.data.message;
         feedbackStatus.value = "success";
 
-        userStore.setUser(usrname.value);
+        userStore.setUser(response.data.user_name, response.data.user_id);
 
         await sleep(500);
         emit("close");

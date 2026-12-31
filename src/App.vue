@@ -1,6 +1,6 @@
 <template>
   <ChatRoom />
-  <AuthCard v-if="showLogin" @close="showLogin = false" />
+  <AuthCard v-if="showLogin" />
 </template>
 
 <script setup lang="ts">

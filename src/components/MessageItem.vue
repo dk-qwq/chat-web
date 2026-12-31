@@ -16,13 +16,13 @@ import { formatTimestamp } from '@/utils/message';
 
 interface Props {
     message: Message,
-    userName: string
+    userId: number | undefined
 }
 
-const { message: msg, userName } = defineProps<Props>()
+const { message: msg, userId } = defineProps<Props>()
 
 const isMe = (message: Message): boolean => {
-    return message.user_name == userName;
+    return userId !== undefined && message.user_id === userId;
 }
 
 const getMessageDir = (message: Message): string => {

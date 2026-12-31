@@ -2,6 +2,23 @@
     <div class="chat-wrapper">
         <div class="chat-header">
             <h1 class="title">💬 聊天室</h1>
+            <select v-if="rooms.length" aria-label="切换房间" :disabled="busy" :value="active"
+                @change="chatStore.selectRoom(Number(($event.target as HTMLSelectElement).value))">
+                <option v-for="room in rooms" :key="room.id" :value="room.id">{{ room.name }}</option>
+            </select>
+            <input v-model="roomName" data-test="room-name" placeholder="新房间名" aria-label="新房间名" :disabled="busy" />
+            <button type="button" data-test="create-room" :disabled="busy || !roomName.trim()" @click="create">创建房间</button>
+            <div>
+                <template v-if="active">
+                    <input v-model="recipient" placeholder="受邀用户名" aria-label="受邀用户名" />
+                    <button type="button" :disabled="busy || !recipient.trim()" @click="chatStore.invite(recipient)">邀请</button>
+                </template>
+                <button type="button" :disabled="busy" @click="chatStore.refreshInvites">刷新邀请</button>
+                <button v-for="room in invites" :key="room.id" type="button" :disabled="busy"
+                    @click="chatStore.join(room.id)">加入 {{ room.name }}</button>
+                <div v-if="notice" role="status">{{ notice }}</div>
+            </div>
+            <div v-if="error" role="status">{{ error }}</div>
         </div>
 
         <div class="chat-body">
@@ -10,8 +27,8 @@
         </div>
 
         <div class="chat-footer">
-            <input v-model="content" type="text" placeholder="输入消息..." />
-            <button @click="sendMsg"> 发送 </button>
+            <input v-model="content" :disabled="!connected" type="text" placeholder="输入消息..." />
+            <button :disabled="!connected || !content.trim()" @click="sendMsg"> 发送 </button>
         </div>
     </div>
 </template>
@@ -25,20 +42,24 @@ import { storeToRefs } from 'pinia';
 
 const chatStore = useChatStore()
 
-const { messageList } = storeToRefs(chatStore);
+const { messageList, invites, notice, rooms, active, busy, connected, error } = storeToRefs(chatStore)
+const roomName = ref('')
+const recipient = ref('')
+const create = async () => {
+    if (await chatStore.create(roomName.value)) roomName.value = ''
+}
 
 const content = ref<string>('')
 
 const messageListRef = useTemplateRef<InstanceType<typeof MessageList>>('messageListRef')
 
 const sendMsg = async () => {
-    if (content.value.length == 0) {
+    if (!chatStore.sendMessage(content.value)) {
         return
     }
 
     paddingScrollToBottom.value = true
 
-    chatStore.sendMessage(content.value)
     content.value = ""
 }
 
@@ -54,6 +75,11 @@ const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNav
 const needInitialScroll = ref<boolean>(true)
 
 const paddingScrollToBottom = ref<boolean>(false)
+watch(active, () => {
+    recipient.value = ''
+    content.value = ''
+    needInitialScroll.value = true
+})
 
 
 
@@ -83,6 +109,7 @@ const loadNewerMsg = () => {
 watch(
     () => messageList.value.length,
     async (newLen, oldLen) => {
+        if (!newLen) return
         if (needInitialScroll.value) {
             await scrollToBottomSync()
         } else if (paddingScrollToBottom.value || messageListRef.value?.getIsAtBottom()) {

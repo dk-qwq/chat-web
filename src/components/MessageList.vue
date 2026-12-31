@@ -1,7 +1,7 @@
 <template>
     <div ref="listRef" class="message-list">
         <div ref="topSentinel" class="sentinel"></div>
-        <MessageItem v-for="msg in messages" :message="msg" :userName="userName" :key="msg.id" />
+        <MessageItem v-for="msg in messages" :message="msg" :userId="userId" :key="msg.id" />
         <div ref="bottomSentinel" class="sentinel"></div>
     </div>
 
@@ -16,7 +16,7 @@ import { useUserStore } from '@/stores/user';
 import { storeToRefs } from 'pinia';
 import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 
-const { userName } = storeToRefs(useUserStore())
+const { userId } = storeToRefs(useUserStore())
 
 interface Props {
     messages: Message[]
